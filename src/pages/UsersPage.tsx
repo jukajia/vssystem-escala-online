@@ -1,0 +1,21 @@
+import { Edit3, Plus, X, ShieldCheck } from 'lucide-react';
+import { FormEvent, useState } from 'react';
+import { api } from '../lib/api';
+import type { BootstrapData, Role, User } from '../types';
+
+export default function UsersPage({user,data,refresh,notify,rhEditMode}:{user:User;data:BootstrapData;refresh:()=>Promise<void>;notify:(s:string)=>void;rhEditMode:boolean}){
+ const canEdit=user.role==='admin'||(user.role==='rh'&&rhEditMode);
+ const [form,setForm]=useState<Partial<User>|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const roles:Role[]=user.role==='admin'?['admin','rh','gerente','subgerente','encarregado']:['gerente','subgerente','encarregado'];
+ function edit(item:Partial<User>){setError('');setForm(item)}
+ async function save(e:FormEvent){e.preventDefault();if(!form)return;setBusy(true);setError('');try{await api.saveUser(form);setForm(null);notify('Acesso salvo. O titular deve confirmar seu e-mail e entrar.');await refresh()}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}}
+ return <div className="page-stack"><div className="page-heading"><div><span className="eyebrow">SEGURANÇA</span><h1>Usuários e acessos</h1><p>Permissões individuais desta loja, vinculadas ao e-mail confirmado.</p></div>{canEdit&&<button className="btn primary" onClick={()=>edit({username:'',responsible_name:'',role:'encarregado',department_id:data.departments[0]?.id??null,active:true})}><Plus size={18}/> Novo acesso</button>}</div>
+ <section className="panel table-panel"><table className="data-table"><thead><tr><th>E-mail</th><th>Nome</th><th>Perfil</th><th>Setor</th><th>Status</th><th/></tr></thead><tbody>{data.users.map(u=><tr key={u.id}><td><strong>{u.username}</strong></td><td>{u.responsible_name}</td><td><span className="badge">{u.company_admin?'Admin geral':u.role==='admin'?'Admin da loja':u.role}</span></td><td>{u.department_name??'Todos'}</td><td><span className={'status-dot '+(u.active?'ok':'')}>{u.active?(u.must_change_password?'Aguardando cadastro':'Ativo'):'Inativo'}</span></td><td>{canEdit&&!u.company_admin&&u.id!==user.id&&(user.role==='admin'||!['admin','rh'].includes(u.role))&&<button className="icon-btn" onClick={()=>edit({...u})}><Edit3 size={17}/></button>}</td></tr>)}</tbody></table></section>
+ <section className="panel"><div className="panel-title"><h3>Como conceder acesso</h3><ShieldCheck size={22}/></div><p>Cadastre o e-mail e o perfil. Envie o endereço do sistema ao responsável. Ele deverá criar uma conta com exatamente esse e-mail e confirmar a mensagem recebida. O sistema vincula a conta à empresa automaticamente. Não compartilhe senhas.</p></section>
+ {form&&<div className="modal-backdrop"><form className="modal-card" onSubmit={save}><div className="modal-header"><h3>{form.id?'Editar acesso':'Novo acesso'}</h3><button type="button" className="icon-btn" onClick={()=>setForm(null)}><X/></button></div><div className="form-grid two-cols">
+ <label>E-mail<input type="email" required value={form.username??''} disabled={!!form.id} onChange={e=>setForm({...form,username:e.target.value})}/></label><label>Nome<input required value={form.responsible_name??''} onChange={e=>setForm({...form,responsible_name:e.target.value})}/></label>
+ <label>Perfil<select value={form.role} onChange={e=>setForm({...form,role:e.target.value as Role,department_id:e.target.value==='encarregado'?data.departments[0]?.id??null:null})}>{roles.map(r=><option key={r} value={r}>{r==='admin'?'Administrador da loja':r}</option>)}</select></label>
+ {form.role==='encarregado'&&<label>Setor<select required value={form.department_id??''} onChange={e=>setForm({...form,department_id:Number(e.target.value)})}><option value="">Selecionar...</option>{data.departments.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>}
+ <label className="check-row"><input type="checkbox" checked={form.active!==false} onChange={e=>setForm({...form,active:e.target.checked})}/> Acesso ativo</label></div>{error&&<div className="alert error">{error}</div>}<div className="modal-actions"><button className="btn ghost" type="button" onClick={()=>setForm(null)}>Cancelar</button><button className="btn primary" disabled={busy}>{busy?'Salvando...':'Salvar acesso'}</button></div></form></div>}
+ </div>
+}

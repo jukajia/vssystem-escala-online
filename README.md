@@ -1,6 +1,6 @@
 # VSSystem — Escala Automática Online V0.2.0
 Aplicação web independente para planejar escalas, folgas, férias e equipes.
-Versão piloto: banco exclusivo da VSSystem criado e migração instalada. Hospedagem online ainda pendente.
+Versão piloto: banco exclusivo da VSSystem criado e migração instalada. Aplicação piloto publicada no Cloudflare Workers: https://vssystem-escala-online.vssystem-jukajia.workers.dev/.
 
 ## Componentes
 - React + TypeScript + Vite, responsivo; identidade VSSystem.
@@ -13,9 +13,9 @@ Versão piloto: banco exclusivo da VSSystem criado e migração instalada. Hospe
 - Exportação administrativa JSON. Restauração não é feita pela aplicação.
 
 ## 1 — Banco Supabase já configurado
-1. O projeto exclusivo **vssystem-escala-online** foi criado na organização Mercado (plano gratuito, São Paulo). Painel: https://supabase.com/dashboard/project/hfrpuiiibstgkxtuwqjm.
-2. A migração `supabase/migrations/001_online.sql` já foi aplicada ao projeto novo e vazio: **não é necessário executá-la novamente**. O arquivo permanece no código para ambientes separados e controle de versão.
-3. Authentication: habilite login e cadastro por e-mail, mantenha a confirmação do e-mail obrigatória. Em URL Configuration, configure Site URL e Redirect URLs com os endereços finais do seu site (e http://localhost:5173 para desenvolvimento, se necessário). Para produção use SMTP e limites adequados.
+1. O projeto exclusivo **vssystem-escala-online** foi criado em um plano gratuito, região São Paulo. Painel: https://supabase.com/dashboard/project/hfrpuiiibstgkxtuwqjm.
+2. A migração `supabase/migrations/20261219144523_vssystem_escala_multi_company_multi_store.sql` já foi aplicada ao projeto novo e vazio: **não é necessário executá-la novamente**. O arquivo permanece no código para ambientes separados e controle de versão.
+3. Authentication: habilite login e cadastro por e-mail, mantenha a confirmação do e-mail obrigatória. Em URL Configuration, configure Site URL e Redirect URLs com https://vssystem-escala-online.vssystem-jukajia.workers.dev/ (e http://localhost:5173 para desenvolvimento, se necessário). Para produção use SMTP e limites adequados.
 4. A URL e a chave publicável do projeto já estão configuradas em `src/lib/publicConfig.ts`. A chave publicável é própria para navegador. Nunca use service_role, secret key ou senha do PostgreSQL no frontend, GitHub ou arquivo público. Para outro ambiente, use `.env.local` com URL e chave publishable.
 5. Execute TESTAR_LOCAL.bat ou:
    ```sh
@@ -27,19 +27,13 @@ Versão piloto: banco exclusivo da VSSystem criado e migração instalada. Hospe
 7. Para conceder acesso: o admin geral escolhe ou cria a loja na barra do topo, depois em Usuários > Novo acesso informa e-mail, nome, perfil (Administrador da loja para o admin local) e setor conforme o perfil. A pessoa cria uma conta usando esse e-mail e o confirma; o vínculo é automático. Um usuário não vinculado pode criar um espaço próprio, o que facilita o piloto; para operação comercial, recomenda-se limitar o cadastro e introduzir fluxo de assinatura/convite por proprietário.
 
 ## 2 — GitHub e hospedagem online
-Crie um repositório público e exclusivo, **vssystem-escala-online**, conforme decisão do proprietário. Envie apenas os arquivos desta pasta (sem node_modules, dist, .env.local, backups ou dados pessoais). Nunca publique dados pessoais ou chaves privilegiadas.
-### Opção A: GitHub Pages (somente demonstração permitida e sem dados confidenciais)
-A documentação do GitHub não permite usar Pages como hospedagem de SaaS comercial e desaconselha transações confidenciais, incluindo senhas. Para o produto com login e dados reais, prefira a opção B. Referência: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits.
-O workflow `.github/workflows/deploy.yml` vem preparado. Verifique se o seu plano permite Pages com a visibilidade escolhida; o plano gratuito em geral requer repositório público. Nenhum cadastro fica no GitHub.
-1. Em Settings > Secrets and variables > Actions > Variables, crie:
-    - DEPLOY_GITHUB_PAGES = true
-    - VITE_SUPABASE_URL
-    - VITE_SUPABASE_PUBLISHABLE_KEY
-2. Settings > Pages > Build and deployment > Source > GitHub Actions.
-3. Em Actions, rode o workflow inicial; após a publicação, use o link que o GitHub informar.
-4. Configure esse endereço no Supabase Authentication > URL Configuration. Cada push na main executa testes, build e deploy.
-### Opção B (recomendada): GitHub público + hospedagem estática (por exemplo, Cloudflare Pages)
-Conecte o repositório a uma hospedagem estática compatível com o uso do produto. Use `npm ci && npm run build`, saída `dist`, Node 24 e utilize a configuração publicável já incluída (ou sobrescreva as duas variáveis de ambiente para outro projeto). Deixe DEPLOY_GITHUB_PAGES sem valor ou false se não for utilizá-lo. O projeto não depende de um servidor próprio.
+- Repositório de código público: https://github.com/jukajia/vssystem-escala-online.
+- Aplicação: https://vssystem-escala-online.vssystem-jukajia.workers.dev/.
+- Hospedagem de arquivos estáticos no Cloudflare Workers, autenticação e dados privados no Supabase.
+- Instalação e verificação: `npm ci && npm test && npm run build` (Node 24); saída `dist`.
+- A migração inicial contém o mesmo identificador de versão registrado no banco de produção. Não execute novamente a migração já registrada. Futuras alterações de esquema devem ser migradas separadamente e revisadas antes de chegar à main.
+- Para automatizar publicações, conecte o repositório na configuração de Builds do Worker existente, selecione main e configure o comando de build acima e o comando de deploy `npx --yes cf@1.0.0-beta.13 deploy ./dist` (Cloudflare CLI). Confirme que as publicações terminam com sucesso antes de considerar a automação operacional.
+- Não publique dados pessoais, backups, node_modules, dist, .env.local ou chaves privadas no repositório. 
 
 ## 3 — Validação antes de produção
 - Teste o cadastro e confirmação de e-mails de empresas diferentes, e um administrador local de uma segunda loja; verifique isolamento, permissões, desativação de acesso e encerramento de sessão.
@@ -60,6 +54,6 @@ src/lib/api.ts           Operações do banco via Supabase RPC
 src/lib/supabase.ts      Integração de autenticação e sessão
 supabase/migrations/     SQL de inicialização do projeto
 tests/                   Testes locais de autorização e concorrência
-.github/workflows/       Publicação de GitHub Pages
+.github/workflows/       Verificação automatizada
 public/                  Identidade visual VSSystem
 ```
