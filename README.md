@@ -32,7 +32,7 @@ Versão piloto: banco exclusivo da VSSystem criado e migração instalada. Aplic
 - Hospedagem de arquivos estáticos no Cloudflare Workers, autenticação e dados privados no Supabase.
 - Instalação e verificação: `npm ci && npm test && npm run build` (Node 24); saída `dist`.
 - A migração inicial contém o mesmo identificador de versão registrado no banco de produção. Não execute novamente a migração já registrada. Futuras alterações de esquema devem ser migradas separadamente e revisadas antes de chegar à main.
-- Para automatizar publicações, conecte o repositório na configuração de Builds do Worker existente, selecione main e configure o comando de build acima e o comando de deploy `npx --yes cf@1.0.0-beta.13 deploy ./dist` (Cloudflare CLI). Confirme que as publicações terminam com sucesso antes de considerar a automação operacional.
+- Para automatizar publicações, conecte o repositório na configuração de Builds do Worker existente, selecione main e configure o comando de build acima e o comando de deploy `npx --yes cf@1.2.0 deploy ./dist` (Cloudflare CLI). Confirme que as publicações terminam com sucesso antes de considerar a automação operacional.
 - Não publique dados pessoais, backups, node_modules, dist, .env.local ou chaves privadas no repositório. 
 
 ## 3 — Validação antes de produção
