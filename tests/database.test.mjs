@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync,readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 const db=new PGlite();
 const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222', C='33333333-3333-4333-8333-333333333333', D='44444444-4444-4444-8444-444444444444', E='55555555-5555-4555-8555-555555555555';
@@ -47,6 +47,29 @@ test('migração SQL, autenticação, isolamento, permissões, CRUD, concorrênc
  const loja2=await rpc('create_store',{name:'Filial'});
  assert.equal((await rpc('list_stores')).length,2);
  assert.equal((await rpc('bootstrap',{workspaceId:loja2.id})).employees.length,0);
+ const upgrade=readdirSync('supabase/migrations').find(x=>x.endsWith('_company_sectors_and_user_management.sql'));
+ assert.ok(upgrade);await db.exec('reset role');await db.exec(readFileSync('supabase/migrations/'+upgrade,'utf8'));await as(A);
+ const catalog=await rpc('list_company_departments');assert.equal(catalog.find(x=>x.name==='Geral').store_ids.length,2);
+ assert.equal(await rpc('link_company_department',{name:'Frente de Caixa',storeIds:[admin.workspace_id,loja2.id]}),1);
+ assert.equal(await rpc('link_company_department',{name:' frente de caixa ',storeIds:[admin.workspace_id,loja2.id]}),0);
+ assert.equal((await rpc('bootstrap')).departments.find(x=>x.name==='Frente de Caixa').id,cashier);
+ assert.equal(await rpc('link_company_department',{name:'Exclusivo',storeIds:[loja2.id]}),1);
+ assert.ok(!(await rpc('bootstrap')).departments.some(x=>x.name==='Exclusivo'));
+ assert.ok((await rpc('list_store_departments',{workspaceId:loja2.id})).some(x=>x.name==='Exclusivo'));
+ await assert.rejects(rpc('link_company_department',{name:'Inválido',storeIds:[loja2.id,'99999999-9999-4999-8999-999999999999']}),/UNIDADE_NAO_AUTORIZADA/);
+ assert.ok(!(await rpc('list_store_departments',{workspaceId:loja2.id})).some(x=>x.name==='Inválido'));
+ await rpc('save_user',{workspaceId:loja2.id,user:{username:'rh@alpha.test',responsible_name:'RH Filial',role:'rh',job_title:'Analista de RH',active:true}});
+ assert.equal((await rpc('list_company_users')).find(x=>x.username==='rh@alpha.test').job_title,'Analista de RH');
+ assert.equal((await rpc('list_company_users')).find(x=>x.username==='rh@alpha.test').workspace_id,loja2.id);
+ await db.exec('reset role');const rhid='66666666-6666-4666-8666-666666666666';await db.query("insert into auth.users values($1,'rh@alpha.test',now())",[rhid]);await as(rhid);
+ assert.equal((await rpc('profile')).role,'rh');
+ await rpc('save_user',{user:{username:'encarregado@alpha.test',responsible_name:'Encarregado',role:'encarregado',department_id:(await rpc('list_store_departments'))[0].id,job_title:'Líder',active:true}});
+ await assert.rejects(rpc('save_user',{user:{username:'adminfake@alpha.test',responsible_name:'Fake',role:'admin',active:true}}),/PERMISSAO_NEGADA/);
+ await assert.rejects(rpc('list_company_users'),/PERMISSAO_NEGADA/);
+ await assert.rejects(rpc('link_company_department',{name:'Fake',storeIds:[loja2.id]}),/PERMISSAO_NEGADA/);
+ await assert.rejects(rpc('save_user',{workspaceId:admin.workspace_id,user:{username:'outro@alpha.test',responsible_name:'Outro',role:'gerente',active:true}}),/UNIDADE_NAO_AUTORIZADA/);
+ await as(A);
+ 
  await rpc('save_user',{workspaceId:loja2.id,user:{username:'loja2@alpha.test',responsible_name:'Admin Filial',role:'admin',company_admin:true,active:true}});
  const loja2data=await rpc('bootstrap',{workspaceId:loja2.id});
  await rpc('save_employee',{workspaceId:loja2.id,employee:{...employee,name:'Funcionário Filial',department_id:loja2data.departments[0].id,default_shift_id:loja2data.shifts[0].id}});
@@ -63,7 +86,7 @@ test('migração SQL, autenticação, isolamento, permissões, CRUD, concorrênc
  assert.equal((await rpc('list_stores'))[0].name,'Filial Renovada');
  await as(B);const beta=await rpc('create_workspace',{name:'Beta',unit:'Matriz',owner:'Admin Beta'});
  await assert.rejects(rpc('bootstrap',{workspaceId:loja2.id}),/UNIDADE_NAO_AUTORIZADA/);
- await as(A);await assert.rejects(rpc('bootstrap',{workspaceId:beta.workspace_id}),/UNIDADE_NAO_AUTORIZADA/);
+ await as(A);await assert.rejects(rpc('bootstrap',{workspaceId:beta.workspace_id}),/UNIDADE_NAO_AUTORIZADA/);await assert.rejects(rpc('link_company_department',{name:'Fake',storeIds:[beta.workspace_id]}),/UNIDADE_NAO_AUTORIZADA/);assert.ok(!(await rpc('list_company_users')).some(x=>x.username==='admin@beta.test'));
  await as(B);assert.equal((await rpc('bootstrap')).employees.length,0);
  await assert.rejects(rpc('load_schedule',{departmentId:dep,year:2027,month:1}),/SETOR_NAO_AUTORIZADO/);
  await assert.rejects(rpc('save_employee',{employee:{...employee,id:emp}}),/REGISTRO_NAO_ENCONTRADO/);

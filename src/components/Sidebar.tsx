@@ -65,7 +65,7 @@ export default function Sidebar({
       <div className="sidebar-brand">
         <img src={import.meta.env.BASE_URL+'vssystem.svg'} alt="VSSystem" />
         <span>
-          Escala Automática <small>v0.2.0</small>
+          Escala Automática <small>v0.3.0</small>
         </span>
       </div>
       <nav aria-label="Menu principal">

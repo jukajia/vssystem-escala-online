@@ -1,3 +1,4 @@
+import CompanyDepartments from "./CompanyDepartments";
 import { usePlan } from '../guide/plan';
 import {
   AlertTriangle,
@@ -342,7 +343,7 @@ export default function SettingsPage({
       )}
       {tab === 'shifts' && <ShiftsTab data={data} canEdit={true} refresh={refresh} notify={notify} />}
       {tab === 'departments' && (
-        <DepartmentsTab data={data} canEdit={true} refresh={refresh} notify={notify} />
+        user.company_admin ? <CompanyDepartments user={user} data={data} refresh={refresh} notify={notify} /> : <DepartmentsTab data={data} canEdit={true} refresh={refresh} notify={notify} />
       )}
       {tab === 'backup' && <BackupTab form={form} set={set} notify={notify} />}
       {tab === 'audit' && <AuditTab data={data} />}
@@ -1876,7 +1877,7 @@ function DepartmentsTab({
         <div className="config-inline-grid department-config-row">
           <Field
             label="Nome do novo setor"
-            help="Ao criar um setor, o sistema também cria o usuário funcional encarregado.{setor} com senha temporária."
+            help="Crie um setor nesta unidade. Os acessos individuais são cadastrados na aba Usuários."
           >
             <input placeholder="Ex.: Depósito" value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
@@ -1886,7 +1887,7 @@ function DepartmentsTab({
               if (!name.trim()) return;
               await api.saveDepartment(name.trim());
               setName('');
-              notify('Setor e acesso funcional criados.');
+              notify('Setor criado.');
               await refresh();
             }}
           >
@@ -1900,15 +1901,7 @@ function DepartmentsTab({
           <div className="list-card" key={d.id}>
             <div>
               <strong>{d.name}</strong>
-              <small>
-                Usuário funcional padrão: encarregado.
-                {d.name
-                  .normalize('NFD')
-                  .replace(/[\u0300-\u036f]/g, '')
-                  .toLowerCase()
-                  .replace(/\s+/g, '')
-                  .replace(/[^a-z0-9]/g, '')}
-              </small>
+              <small>Disponível nesta unidade</small>
             </div>
             <span className="status-dot ok">Ativo</span>
           </div>

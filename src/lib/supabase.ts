@@ -17,8 +17,8 @@ export function selectWorkspace(id:string){
   try{sessionStorage.setItem(storageKey,id)}catch{throw new Error('Permita armazenamento de sessão para alternar a unidade.')}
   window.location.reload();
 }
-export async function rpc<T>(operation: string, args: Record<string, unknown> = {}): Promise<T> {
-  const {data,error} = await client().rpc('escala_rpc',{operation,args:{...args,...(selectedWorkspace?{workspaceId:selectedWorkspace}:{})}});
+export async function rpc<T>(operation: string, args: Record<string, unknown> = {}, workspaceOverride?: string): Promise<T> {
+  const {data,error} = await client().rpc('escala_rpc',{operation,args:{...args,...((workspaceOverride??selectedWorkspace)?{workspaceId:workspaceOverride??selectedWorkspace}:{})}});
   if(error) throw new Error(error.message);
   return data as T;
 }

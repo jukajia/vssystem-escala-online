@@ -1,4 +1,4 @@
-# VSSystem — Escala Automática Online V0.2.0
+# VSSystem — Escala Automática Online V0.3.0
 Aplicação web independente para planejar escalas, folgas, férias e equipes.
 Versão piloto: banco exclusivo da VSSystem criado e migração instalada. Aplicação piloto publicada no Cloudflare Workers: https://vssystem-escala-online.vssystem-jukajia.workers.dev/.
 
@@ -8,6 +8,8 @@ Versão piloto: banco exclusivo da VSSystem criado e migração instalada. Aplic
 - Supabase Auth (e-mail confirmado e senha individual); PostgreSQL para persistência.
 - Empresa com múltiplas lojas, cada loja com dados independentes. Primeiro titular é administrador geral, capaz de criar lojas e alternar entre elas. Cada usuário local pertence a uma única loja e o administrador dessa loja não acessa outras unidades.
 - Administração de acessos pelo cadastro do e-mail de cada integrante; não há senha padrão.
+- Cadastro central de setores para o administrador geral: selecione uma ou várias unidades, preservando os IDs dos setores existentes. Vínculos são aditivos; a exclusão não é realizada por esse fluxo.
+- Gestão de acessos com cargo, perfil, unidade, setor e situação. O admin geral consulta todas as lojas; RH e admin local gerenciam apenas sua unidade. O RH pode atribuir apenas gerente, subgerente e encarregado. E-mail e unidade de um vínculo existente permanecem fixos.
 - Controle de permissões no servidor, por empresa e setor; tabelas privadas e RLS deny-by-default. A função autenticada escala_rpc é o único acesso do frontend.
 - Transação de gravação por empresa e controle otimista de versão das escalas para concorrência.
 - Exportação administrativa JSON. Restauração não é feita pela aplicação.
@@ -25,6 +27,8 @@ Versão piloto: banco exclusivo da VSSystem criado e migração instalada. Aplic
    ```
 6. Crie sua conta, confirme o e-mail e crie sua empresa e a primeira loja. O setor Geral e o horário Diurno de exemplo são criados; configure as regras reais antes da primeira escala.
 7. Para conceder acesso: o admin geral escolhe ou cria a loja na barra do topo, depois em Usuários > Novo acesso informa e-mail, nome, perfil (Administrador da loja para o admin local) e setor conforme o perfil. A pessoa cria uma conta usando esse e-mail e o confirma; o vínculo é automático. Um usuário não vinculado pode criar um espaço próprio, o que facilita o piloto; para operação comercial, recomenda-se limitar o cadastro e introduzir fluxo de assinatura/convite por proprietário.
+
+A migração incremental `20261219195220_company_sectors_and_user_management.sql` já foi aplicada: não reexecute em produção.
 
 ## 2 — GitHub e hospedagem online
 - Repositório de código público: https://github.com/jukajia/vssystem-escala-online.

@@ -1,4 +1,4 @@
-import type { Absence, BootstrapData, CashierHistoryBundle, CashierDailyHistory, CashierHourlyHistory, CashierScenario, CoverageRule, Employee, FocusDay, Holiday, HolidayCompensation, LoginResult, Schedule, ShiftTemplate, User, StoreWorkspace } from '../types';
+import type { Absence, BootstrapData, CompanyDepartment, Department, CashierHistoryBundle, CashierDailyHistory, CashierHourlyHistory, CashierScenario, CoverageRule, Employee, FocusDay, Holiday, HolidayCompensation, LoginResult, Schedule, ShiftTemplate, User, StoreWorkspace } from '../types';
 import { client, rpc, supabase, activeWorkspace, clearWorkspace, selectWorkspace } from './supabase';
 
 export const api = {
@@ -28,7 +28,11 @@ export const api = {
  saveEmployee:(employee:Partial<Employee>)=>rpc<boolean>('save_employee',{employee}),
  setEmployeeActive:(id:number,active:boolean)=>rpc<boolean>('set_employee_active',{id,active}),
  deleteEmployee:(id:number)=>rpc<boolean>('delete_employee',{id}),
- saveUser:(user:unknown)=>rpc<boolean>('save_user',{user}),
+ saveUser:(user:unknown,workspaceId?:string)=>rpc<boolean>('save_user',{user},workspaceId),
+ listCompanyUsers:()=>rpc<User[]>('list_company_users'),
+ listStoreDepartments:(workspaceId:string)=>rpc<Department[]>('list_store_departments',{},workspaceId),
+ listCompanyDepartments:()=>rpc<CompanyDepartment[]>('list_company_departments'),
+ linkCompanyDepartment:(name:string,storeIds:string[])=>rpc<number>('link_company_department',{name,storeIds}),
  saveDepartment:(name:string)=>rpc<boolean>('save_department',{name}),
  saveCoverage:(rule:Partial<CoverageRule>)=>rpc<boolean>('save_coverage',{rule}),
  deleteCoverage:(id:number)=>rpc<boolean>('delete_coverage',{id}),

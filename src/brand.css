@@ -7,3 +7,9 @@
 .btn.primary:hover:not(:disabled){background:#f4c74e;color:#171a20}.btn.ghost:hover{background:#faf7ee;border-color:#cbb372}.sidebar nav button.active{color:#fff5d4;background:#353025}.sidebar-brand span{color:#aab1bb}.login-brand-panel .brand-copy .eyebrow{color:#f4c74e}.login-brand-panel .brand-copy h1{color:#fff}.sidebar-profile .role{color:#f4c74e}.topbar .mode-label{color:#77570c}
 .sidebar nav button.active:hover{background:#353025;color:#fff5d4;box-shadow:inset 3px 0 #f4c74e}.sidebar nav button.active svg{color:#f4c74e}.sidebar-brand small{color:#aab1bb}
 .unit-select{border:1px solid #dfe2e9;background:#fff;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:700;max-width:min(240px,45vw);color:#222831}.store-id .eyebrow{display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar-badges{gap:6px}@media(max-width:760px){.unit-select{max-width:42vw}.topbar-badges .btn{font-size:11px;padding:4px 7px}}
+
+/* Administração central de setores */
+.sector-store-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.store-checklist { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; max-height:280px; overflow:auto; padding:8px 0; }
+.store-checklist .check-row { border:1px solid #dce2e3; padding:10px; border-radius:8px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.store-checklist small { color:#63726f; font-size:11px; }

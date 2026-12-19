@@ -27,7 +27,7 @@ export default function Login({onLogin}:{onLogin:(user:User|null)=>void}) {
    {error&&<div role="alert" className="alert error">{error}</div>}{message&&<div role="status" className="alert info">{message}</div>}
    <button className="btn primary wide" disabled={!configured||busy}>{busy?'Aguarde...':view==='login'?'Entrar':view==='signup'?'Criar conta':'Enviar instruções'}</button>
    <div className="login-links">{view==='login'?<><button className="link-btn" type="button" onClick={()=>toggle('reset')}>Esqueci a senha</button><button className="link-btn" type="button" onClick={()=>toggle('signup')}>Criar conta</button></>:<button className="link-btn" type="button" onClick={()=>toggle('login')}>Voltar ao login</button>}</div>
-   <div className="login-footer">VSSystem • V0.2.0 • Online</div>
+   <div className="login-footer">VSSystem • V0.3.0 • Online</div>
   </form></section>
  </div>
 }

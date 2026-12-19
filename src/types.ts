@@ -16,9 +16,13 @@ export interface User {
   must_change_password: boolean;
   company_admin?: boolean;
   workspace_id?: string;
+  workspace_name?: string;
+  job_title?: string;
 }
 
 export interface StoreWorkspace { id: string; name: string; company_name: string; }
+
+export interface CompanyDepartment { name: string; store_ids: string[]; }
 
 export interface Department {
   id: number;
