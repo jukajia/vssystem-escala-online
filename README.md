@@ -61,3 +61,12 @@ tests/                   Testes locais de autorização e concorrência
 .github/workflows/       Verificação automatizada
 public/                  Identidade visual VSSystem
 ```
+
+## V0.3.1 — Acessibilidade visual (em validação)
+- Meu perfil: cinco paletas, alto contraste, símbolos, pré-visualização e restauração.
+- A preferência se aplica à conta autenticada em todas as unidades, sem alterar os cadastros, as cores da empresa ou os dados da escala. As siglas permanecem mesmo com símbolos desabilitados. Os modos são preferências visuais, não diagnóstico médico.
+- A nova tabela contém somente UUID e três preferências de interface, com RLS isolada pelo UUID de Supabase Auth. Não há alteração no RPC empresarial.
+- A migração incremental `20261220235000_visual_preferences.sql` deve ser aplicada **primeiro em ambiente isolado**, depois em produção após homologação e antes do frontend V0.3.1. Não reexecute migrações antigas. Sem a tabela, o sistema continua abrindo normalmente; apenas a sincronização do perfil fica indisponível.
+- Validação local: `npm ci && npm test && npm run build`. Testes incluem contraste de texto dos códigos (WCAG 2.2 1.4.3), normalização e isolamento RLS via PostgreSQL embarcado.
+- Testes de navegador: `npx playwright install chromium && npm run test:browser`. Usam Supabase simulado e bloqueiam o projeto real. Axe verifica a seção de preferências nos cinco modos; não é certificação WCAG de toda a aplicação.
+- Homologação: testar a migração e o aplicativo em ambiente de teste, confirmar sincronização em dois dispositivos e entre usuários; rever contraste e navegação por teclado com usuários reais, telas de escala, dashboard, formulários e modais; verificar leitores de tela e simulações de deficiência de visão de cores. Só então publicar pelo Worker existente. Rollback do frontend: restaurar V0.3.0; a tabela incremental pode permanecer sem uso.

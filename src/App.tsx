@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleHelp, Menu, Store, Plus } from 'lucide-react';
+import ProfilePage from './pages/ProfilePage';
+import {VisualContext} from './lib/VisualContext';
+import {defaults,type VisualPreferences} from './lib/accessibility';
+import {cachedPreferences,cachePreferences,loadVisualPreferences,saveVisualPreferences} from './lib/visualPreferences';
 import Login from './components/Login';
 import Sidebar, { type PageKey } from './components/Sidebar';
 import Onboarding from './components/Onboarding';
@@ -55,10 +59,38 @@ export default function App() {
   if(error)return <div className="loading-screen"><div className="panel"><h2>Não foi possível verificar seu acesso</h2><p>{error}</p><button className="btn primary" onClick={()=>window.location.reload()}>Tentar novamente</button> <button className="btn ghost" onClick={logout}>Sair</button></div></div>;
   if(!signedIn) return <Login onLogin={u=>{api.clearWorkspace();setUser(u);setSignedIn(true)}}/>;
   if(!user)return <Onboarding onDone={u=>{api.clearWorkspace();setUser(u)}} onLogout={logout}/>;
-  return <Workspace user={user} logout={logout}/>;
+  return <Workspace key={user.id+":"+user.username} user={user} logout={logout}/>;
 }
 
 export function Workspace({ user, logout }: { user: User; logout: () => void }) {
+  const [visual,setVisual]=useState<VisualPreferences>(defaults);
+  const [visualLoading,setVisualLoading]=useState(true);
+  const [visualError,setVisualError]=useState('');
+  const [visualAttempt,setVisualAttempt]=useState(0);
+  const [authUid,setAuthUid]=useState('');
+  useEffect(()=>{
+    let live=true;
+    setVisualLoading(true);setVisualError('');
+    void (async()=>{
+      try{
+        const result=await supabase?.auth.getSession();
+        if(result?.error)throw result.error;
+        const uid=result?.data.session?.user.id;
+        if(!uid)throw new Error('Sessão indisponível.');
+        if(!live)return;
+        setAuthUid(uid);setVisual(cachedPreferences(uid));
+        const p=await loadVisualPreferences(uid);
+        if(live){cachePreferences(uid,p);setVisual(p)}
+      }catch{if(live)setVisualError('Sincronização indisponível.')}
+      finally{if(live)setVisualLoading(false)}
+    })();
+    return()=>{live=false};
+  },[user.id,visualAttempt]);
+  async function saveVisual(p:VisualPreferences){
+    if(!authUid)throw new Error('Sessão indisponível.');
+    await saveVisualPreferences(authUid,p);
+    setVisual(p);
+  }
   const [units,setUnits]=useState<StoreWorkspace[]>([]);
   const [newUnit,setNewUnit]=useState<string|null>(null);
   const [creatingUnit,setCreatingUnit]=useState(false);
@@ -269,6 +301,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
   const canEdit = canWrite(user, rhEditMode);
   const props = { user, data, departments, refresh, notify, rhEditMode };
   return (
+    <VisualContext.Provider value={visual}>
     <PlanContext.Provider
       value={{
         target,
@@ -287,7 +320,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
         guard,
       }}
     >
-      <div className={'app-shell ' + (mobile ? 'mobile-open' : '')}>
+      <div className={'app-shell ' + (mobile ? 'mobile-open' : '')} data-visual-mode={visual.mode} data-visual-contrast={String(visual.highContrast)}>
         {mobile && (
           <button className="menu-shade" aria-label="Fechar menu" onClick={() => setMobile(false)} />
         )}
@@ -345,6 +378,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
           )}
           {newUnit!==null&&<div className="modal-backdrop"><form className="modal-card" onSubmit={e=>{e.preventDefault();void createStore()}}><div className="modal-header"><h3>Nova loja em {data.settings.company_name}</h3></div><p className="muted">A loja terá cadastros, horários e escalas independentes. Você poderá adicionar o administrador local em Usuários após criá-la.</p><label>Nome da loja<input required autoFocus maxLength={120} value={newUnit} onChange={e=>setNewUnit(e.target.value)} /></label>{unitError&&<div className="alert error">{unitError}</div>}<div className="modal-actions"><button type="button" disabled={creatingUnit} className="btn ghost" onClick={()=>setNewUnit(null)}>Cancelar</button><button disabled={creatingUnit} className="btn primary">{creatingUnit?'Criando...':'Criar loja'}</button></div></form></div>}
           <ReturnBar />
+          {page === 'profile' && <ProfilePage key={String(visualLoading)+visualAttempt} user={user} preferences={visual} onSave={saveVisual} loading={visualLoading} loadError={visualError} onRetry={()=>setVisualAttempt(n=>n+1)}/>}
           {page === 'dashboard' && <DashboardPage {...props} />}
           {page === 'employees' && <EmployeesPage {...props} />}
           {page === 'schedule' && (
@@ -364,5 +398,6 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
         {popup !== null && <Guide initial={popup} settings={data.settings} close={() => setPopup(null)} />}
       </div>
     </PlanContext.Provider>
+    </VisualContext.Provider>
   );
 }
