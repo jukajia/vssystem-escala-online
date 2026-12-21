@@ -1,3 +1,5 @@
+import {useVisual} from '../lib/VisualContext';
+import {codeColors} from '../lib/accessibility';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, CalendarCheck, Check, CheckCircle2, ChevronLeft, Search, X } from 'lucide-react';
 import { scheduleCodes } from '../lib/config';
@@ -90,6 +92,7 @@ export function Guide({
   settings: AppSettings;
   close: () => void;
 }) {
+  const visual=useVisual();
   const [step, setStep] = useState(initial);
   const { canEdit, showGuide, guided } = usePlan();
   const [selected, setSelected] = useState(-1);
@@ -198,7 +201,7 @@ export function Guide({
           <div className="code-list">
             {codes.map((c) => (
               <div key={c.key}>
-                <span style={{ background: c.color, color: c.text_color }}>{c.code}</span>
+                <span style={codeColors(c,visual)}>{c.code}</span>
                 <div>
                   <b>{c.label}</b>
                   <p>{c.description}</p>
