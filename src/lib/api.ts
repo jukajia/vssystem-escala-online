@@ -1,8 +1,12 @@
 import type { Absence, BootstrapData, CompanyDepartment, Department, CashierHistoryBundle, CashierDailyHistory, CashierHourlyHistory, CashierScenario, CoverageRule, Employee, FocusDay, Holiday, HolidayCompensation, LoginResult, Schedule, ShiftTemplate, User, StoreWorkspace } from '../types';
+import type { VisualPreferences } from './accessibility';
 import { client, rpc, supabase, activeWorkspace, clearWorkspace, selectWorkspace } from './supabase';
 
 export const api = {
  mode: 'Online / Supabase',
+ getVisualPreferences: () => rpc<VisualPreferences>('get_visual_preferences'),
+ saveVisualPreferences: async (preferences:VisualPreferences) => {await rpc<VisualPreferences>('save_visual_preferences',{preferences});},
+ onboardingStatus: () => rpc<{approved:boolean}>('onboarding_status'),
  profile: () => rpc<User|null>('profile'),
  listStores:()=>rpc<StoreWorkspace[]>('list_stores'),
  createStore:(name:string)=>rpc<StoreWorkspace>('create_store',{name}),

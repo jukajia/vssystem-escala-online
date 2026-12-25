@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, Lock, Unlock } from 'lucide-react';
 import { codeFor, restCodes, scheduleCodes, shiftColor, workCodes } from '../lib/config';
 import type { BootstrapData, Employee, Schedule, ScheduleEntry } from '../types';
+import { accessibleCode, categorySymbol, useVisual } from '../lib/accessibility';
 import { shortDate, usePlan } from './plan';
 
 type Props = {
@@ -19,22 +20,10 @@ const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const rank = ['manha', 'tarde', 'noite', 'outro'];
 const groups = ['Manhã', 'Tarde', 'Noite', 'Sem turno padrão'];
 
-function readableColor(background: string, text: string) {
-  const lum = (value: string) => {
-    const [r, g, b] = [1, 3, 5]
-      .map((i) => parseInt(value.slice(i, i + 2), 16) / 255)
-      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  if (!/^#[0-9a-f]{6}$/i.test(background) || !/^#[0-9a-f]{6}$/i.test(text)) return text;
-  const bg = lum(background),
-    fg = lum(text);
-  if ((Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05) >= 4.5) return text;
-  return bg > 0.179 ? '#07170e' : '#ffffff';
-}
-
 export default function MonthGrid({ data, schedule, employees, busy, edit, toggle, jump }: Props) {
   const { canEdit, help } = usePlan();
+  const visual=useVisual();
+  const symbols=visual.icons || visual.mode!=='standard';
   const { year, month, entries } = schedule;
   const [selectedWeek, setWeek] = useState<number | null>(null);
   const { settings } = data;
@@ -54,7 +43,7 @@ export default function MonthGrid({ data, schedule, employees, busy, edit, toggl
   const work = workCodes(settings),
     rest = restCodes(settings);
   const codes = new Map(
-    scheduleCodes(settings).map((c) => [c.code, { ...c, text_color: readableColor(c.color, c.text_color) }]),
+    scheduleCodes(settings).map((c) => [c.code, accessibleCode(c, visual.mode)]),
   );
   const shifts = new Map(data.shifts.map((s) => [s.id, s]));
   const holidays = new Map(data.holidays.filter((h) => h.active).map((h) => [h.date, h]));
@@ -229,7 +218,7 @@ export default function MonthGrid({ data, schedule, employees, busy, edit, toggl
                 .map((d) => lookup.get(emp.id + '|' + d.day))
                 .filter((e): e is ScheduleEntry => !!e);
               const allLocked = !!row.length && row.every((e) => e.locked);
-              const tint = { background: shiftColor(settings, rank[group]) };
+              const tint = visual.mode==='standard' ? { background: shiftColor(settings, rank[group]) } : {background:'#ffffff',color:'#111111'};
               const items = visible.map((d) => lookup.get(emp.id + '|' + d.day)?.code ?? '');
               const off = items.filter((c) => rest.includes(c)).length;
               const count = items.filter((c) => work.includes(c)).length;
@@ -318,6 +307,7 @@ export default function MonthGrid({ data, schedule, employees, busy, edit, toggl
                             if (e) edit({ ...e });
                           }}
                         >
+                          {symbols && def && <span className="visual-symbol" aria-hidden="true">{categorySymbol[def.kind]}</span>}
                           <strong>{!e ? '—' : code === normal ? shift?.start_time || normal : code}</strong>
                           {week !== null && (
                             <small>
@@ -366,7 +356,7 @@ export default function MonthGrid({ data, schedule, employees, busy, edit, toggl
           .filter((c) => c.active && c.show_in_legend)
           .map((c) => (
             <span key={c.key}>
-              <i style={{ background: c.color }} />
+              <i style={{ background: accessibleCode(c,visual.mode).color }} />{symbols && <span aria-hidden="true">{categorySymbol[c.kind]}</span>}
               <strong>{c.code}</strong>
               {c.label}
             </span>

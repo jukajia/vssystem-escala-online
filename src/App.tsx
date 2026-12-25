@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleHelp, Menu, Store, Plus } from 'lucide-react';
+import ProfilePage from './pages/ProfilePage';
+import { VisualContext, defaultVisual, normalizeVisual, type VisualPreferences } from './lib/accessibility';
 import Login from './components/Login';
 import Sidebar, { type PageKey } from './components/Sidebar';
 import Onboarding from './components/Onboarding';
@@ -49,6 +51,16 @@ export default function App() {
     }).catch(e=>{if(live)setError(e.message||String(e))}).finally(()=>{if(live)setReady(true)});
     return()=>{live=false;subscription.unsubscribe()}
   },[]);
+  useEffect(()=>{
+    if(!signedIn || !user || recover)return;
+    let live=true;
+    const check=async()=>{try{const current=await api.profile();if(live&&!current){setUser(null);api.clearWorkspace()}}
+      catch(e){if(live&&/ACESSO_INATIVO|AUTENTICACAO_NECESSARIA|CONFIRME_SEU_EMAIL|VINCULO_NECESSARIO/.test(String(e))){setUser(null);api.clearWorkspace();setError('Seu acesso não está mais disponível. Entre novamente ou procure o responsável.')}}};
+    const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void check()},30000);
+    const focus=()=>{if(document.visibilityState==='visible')void check()};
+    document.addEventListener('visibilitychange',focus);
+    return()=>{live=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',focus)};
+  },[signedIn,user,recover]);
   async function logout(){try{await api.logout();api.clearWorkspace();setUser(null);setSignedIn(false);setRecover(false);setError('')}catch(e){setError(String(e))}}
   if(!ready)return <div className="loading-screen"><div className="spinner"/>Verificando acesso...</div>;
   if(recover)return <div className="loading-screen"><form className="login-card" onSubmit={async e=>{e.preventDefault();try{await api.changePassword(0,password);setRecover(false);setUser(await api.profile());setSignedIn(true);setError('')}catch(e){setError(String(e))}}}><h2>Definir nova senha</h2><label>Nova senha<input required minLength={8} type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label>{error&&<div className="alert error">{error}</div>}<button className="btn primary wide">Salvar senha</button></form></div>;
@@ -59,6 +71,10 @@ export default function App() {
 }
 
 export function Workspace({ user, logout }: { user: User; logout: () => void }) {
+  const [visual,setVisual]=useState<VisualPreferences>(defaultVisual);
+  const visualTouched=useRef(false);
+  useEffect(()=>{let live=true;api.getVisualPreferences().then(p=>{if(live&&!visualTouched.current)setVisual(normalizeVisual(p))}).catch(()=>{});return()=>{live=false}},[user.id]);
+  const previewVisual=(p:VisualPreferences)=>{visualTouched.current=true;setVisual(p)};
   const [units,setUnits]=useState<StoreWorkspace[]>([]);
   const [newUnit,setNewUnit]=useState<string|null>(null);
   const [creatingUnit,setCreatingUnit]=useState(false);
@@ -102,8 +118,11 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
         setData(next);
         setFault(false);
       }
-    } catch {
-      if (id === request.current) setFault(true);
+    } catch (error) {
+      if (id === request.current) {
+        if (/ACESSO_INATIVO|VINCULO_NECESSARIO|UNIDADE_NAO_AUTORIZADA|AUTENTICACAO_NECESSARIA|CONFIRME_SEU_EMAIL/.test(String(error))) setData(null);
+        setFault(true);
+      }
     } finally {
       if (id === request.current) setLoading(false);
     }
@@ -269,6 +288,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
   const canEdit = canWrite(user, rhEditMode);
   const props = { user, data, departments, refresh, notify, rhEditMode };
   return (
+    <VisualContext.Provider value={visual}>
     <PlanContext.Provider
       value={{
         target,
@@ -287,7 +307,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
         guard,
       }}
     >
-      <div className={'app-shell ' + (mobile ? 'mobile-open' : '')}>
+      <div className={'app-shell ' + (mobile ? 'mobile-open' : '')} data-visual={visual.mode}>
         {mobile && (
           <button className="menu-shade" aria-label="Fechar menu" onClick={() => setMobile(false)} />
         )}
@@ -355,6 +375,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
           {page === 'cashier' && <CashierAnalysisPage user={user} data={data} notify={notify} />}
           {page === 'users' && <UsersPage {...props} />}
           {page === 'settings' && <SettingsPage {...props} />}
+          {page === 'profile' && <ProfilePage user={user} value={visual} onPreview={previewVisual} onSave={api.saveVisualPreferences}/>}
         </main>
         {toast && (
           <div className="toast" role="status">
@@ -364,5 +385,6 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
         {popup !== null && <Guide initial={popup} settings={data.settings} close={() => setPopup(null)} />}
       </div>
     </PlanContext.Provider>
+    </VisualContext.Provider>
   );
 }

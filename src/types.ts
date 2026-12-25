@@ -218,6 +218,7 @@ export interface Schedule {
   status: ScheduleStatus;
   version: number;
   quality_score: number;
+  quality_score_kind?: 'structural_completeness';
   generated_at?: string;
   published_at?: string | null;
   updated_at?: string | null;
