@@ -13,7 +13,7 @@ test('V0.3.1: autorização de empresa, preferências isoladas, siglas, pontuaç
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  insert into auth.users values('${A}','owner@alpha.test',now()),('${B}','owner@beta.test',now()),('${C}','unknown@test.test',now()),('${D}','pending@test.test',null);`);
  const migrations=readdirSync('supabase/migrations').sort();
- for(const file of migrations.filter(x=>!x.endsWith('_security_accessibility.sql')))await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
+ for(const file of migrations.filter(x=>x<'20261225223000'))await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
  await as(A);const existing=await rpc('create_workspace',create);
  const before=await rpc('bootstrap');
  await db.exec('reset role');await db.exec(readFileSync('supabase/migrations/'+migrations.find(x=>x.endsWith('_security_accessibility.sql')),'utf8'));
