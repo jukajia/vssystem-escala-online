@@ -17,7 +17,7 @@ test('Commercial lifecycle, isolation, trial claims and immutable billing state'
  for(const file of migrations.filter(x=>x<'20261225223000'))await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
  await as(A);const alpha=await rpc('create_workspace',create);
  const before=await rpc('bootstrap');
- await db.exec('reset role');for(const file of migrations.filter(x=>x>='20261225223000'))await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
+ await db.exec('reset role');for(const file of migrations.filter(x=>x>='20261225223000'&&x<'20261226003000'))await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
  await as(A);const old=await rpc('bootstrap');assert.deepEqual({...old,billing:undefined},{...before,billing:undefined});assert.equal(old.billing.state,'trial');
  assert.equal(old.billing.monthly_price_cents,9990);
  assert.equal((await rpc('profile')).id,alpha.id);

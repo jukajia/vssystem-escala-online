@@ -256,6 +256,8 @@ export interface BillingStatus {
   monthly_price_cents?: number;
   paid_store_limit?: number;
   can_add_store?: boolean;
+  sandbox_enabled?: boolean;
+  payment_review?: boolean;
 }
 export interface BootstrapData {
   billing?: BillingStatus;
