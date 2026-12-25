@@ -1,4 +1,4 @@
-import type { Absence, BootstrapData, CompanyDepartment, Department, CashierHistoryBundle, CashierDailyHistory, CashierHourlyHistory, CashierScenario, CoverageRule, Employee, FocusDay, Holiday, HolidayCompensation, LoginResult, Schedule, ShiftTemplate, User, StoreWorkspace } from '../types';
+import type { BillingStatus, Absence, BootstrapData, CompanyDepartment, Department, CashierHistoryBundle, CashierDailyHistory, CashierHourlyHistory, CashierScenario, CoverageRule, Employee, FocusDay, Holiday, HolidayCompensation, LoginResult, Schedule, ShiftTemplate, User, StoreWorkspace } from '../types';
 import type { VisualPreferences } from './accessibility';
 import { client, rpc, supabase, activeWorkspace, clearWorkspace, selectWorkspace } from './supabase';
 
@@ -6,6 +6,7 @@ export const api = {
  mode: 'Online / Supabase',
  getVisualPreferences: () => rpc<VisualPreferences>('get_visual_preferences'),
  saveVisualPreferences: async (preferences:VisualPreferences) => {await rpc<VisualPreferences>('save_visual_preferences',{preferences});},
+ billingStatus: () => rpc<BillingStatus>('billing_status'),
  onboardingStatus: () => rpc<{approved:boolean}>('onboarding_status'),
  acceptInvite: (code:string) => rpc<User>('accept_invite',{code}),
  profile: () => rpc<User|null>('profile'),

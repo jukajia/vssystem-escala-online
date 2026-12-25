@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import type { BootstrapData, Department, Role, StoreWorkspace, User } from '../types';
 const labels:Record<Role,string>={admin:'Administrador da loja',rh:'RH da loja',gerente:'Gerente',subgerente:'Subgerente',encarregado:'Encarregado'};
 export default function UsersPage({user,data,refresh,notify,rhEditMode}:{user:User;data:BootstrapData;refresh:()=>Promise<void>;notify:(s:string)=>void;rhEditMode:boolean}){
- const canEdit=user.role==='admin'||(user.role==='rh'&&rhEditMode),general=!!user.company_admin;
+ const canEdit=data.billing?.can_write!==false&&(user.role==='admin'||(user.role==='rh'&&rhEditMode)),general=!!user.company_admin;
  const [form,setForm]=useState<Partial<User>|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[stores,setStores]=useState<StoreWorkspace[]>([]),[users,setUsers]=useState<User[]>([]),[deps,setDeps]=useState<Department[]>([]),[loading,setLoading]=useState(true),[loadingDeps,setLoadingDeps]=useState(false);
  const [invite,setInvite]=useState<{code:string;email:string;expires:string}|null>(null);
  const [search,setSearch]=useState(''),[storeFilter,setStoreFilter]=useState(''),[roleFilter,setRoleFilter]=useState('');

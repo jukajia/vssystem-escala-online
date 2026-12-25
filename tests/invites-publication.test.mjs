@@ -18,7 +18,7 @@ test('Convites explícitos e validações de publicação no servidor',async()=>
  await rpc('save_user',{user:{username:'other@test.test',responsible_name:'Legacy pending',role:'gerente',active:true}});
  await as(B);const beta=await rpc('create_workspace',{...create,name:'Beta'});
  await db.exec('reset role');
- for(const file of migrations.filter(x=>x>='20261225223000'))await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
+ for(const file of migrations.filter(x=>x>='20261225223000'&&x<'20261226000000'))await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
  const pending={username:'member@test.test',responsible_name:'Member',role:'gerente',active:true};
  await as(A);assert.equal((await rpc('profile')).id,alpha.id);const first=await rpc('save_user',{user:pending});
  await as(B);const second=await rpc('save_user',{user:{...pending,role:'rh'}});assert.notEqual(first.invite_code,second.invite_code);

@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  CreditCard,
   CalendarDays,
   CalendarOff,
   Clock3,
@@ -24,7 +25,8 @@ export type PageKey =
   | 'cashier'
   | 'users'
   | 'settings'
-  | 'profile';
+  | 'profile'
+  | 'billing';
 
 export default function Sidebar({
   user,
@@ -61,6 +63,7 @@ export default function Sidebar({
     { key: 'hours', label: 'Simular jornada', icon: Clock3 },
     { key: 'cashier', label: 'Análise de caixas', icon: BarChart3, show: canCashier && !training },
     { key: 'users', label: 'Usuários', icon: UserCog, show: canUsers },
+    { key: 'billing', label: 'Assinatura', icon: CreditCard, show: !!user.company_admin },
     { key: 'profile', label: 'Meu perfil', icon: UserRound },
   ];
   return (

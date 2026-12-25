@@ -19,6 +19,10 @@ export function selectWorkspace(id:string){
 }
 export async function rpc<T>(operation: string, args: Record<string, unknown> = {}, workspaceOverride?: string): Promise<T> {
   const {data,error} = await client().rpc('escala_rpc',{operation,args:{...args,...((workspaceOverride??selectedWorkspace)?{workspaceId:workspaceOverride??selectedWorkspace}:{})}});
-  if(error) throw new Error(error.message);
+  if(error) {
+    if(error.message.includes('ASSINATURA_SOMENTE_CONSULTA')) throw new Error('Assinatura sem acesso de edição. Seus dados continuam disponíveis para consulta.');
+    if(error.message.includes('ASSINATURA_LIMITE_LOJAS')) throw new Error('Contrate uma loja adicional antes de cadastrá-la.');
+    throw new Error(error.message);
+  }
   return data as T;
 }

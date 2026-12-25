@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleHelp, Menu, Store, Plus } from 'lucide-react';
+import BillingPage from './pages/BillingPage';
 import ProfilePage from './pages/ProfilePage';
 import { VisualContext, defaultVisual, normalizeVisual, type VisualPreferences } from './lib/accessibility';
 import Login from './components/Login';
@@ -16,7 +17,7 @@ import UsersPage from './pages/UsersPage';
 import SettingsPage from './pages/SettingsPage';
 import CashierAnalysisPage from './pages/CashierAnalysisPage';
 import { api } from './lib/api';
-import type { BootstrapData, User, StoreWorkspace } from './types';
+import type { BillingStatus, BootstrapData, User, StoreWorkspace } from './types';
 import { Guide } from './guide/Guide';
 import {
   canWrite,
@@ -80,6 +81,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
   const [creatingUnit,setCreatingUnit]=useState(false);
   const [unitError,setUnitError]=useState('');
   const [page, setPage] = useState<PageKey>('dashboard');
+  const [billing,setBilling]=useState<BillingStatus|null>(null);
   const [data, setData] = useState<BootstrapData | null>(null);
   const [fault, setFault] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -116,6 +118,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
       const next = await api.bootstrap();
       if (id === request.current) {
         setData(next);
+        if(next.billing)setBilling(next.billing);
         setFault(false);
       }
     } catch (error) {
@@ -135,6 +138,13 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
       window.clearTimeout(toastTimer.current);
     };
   }, [refresh]);
+  useEffect(()=>{
+    let live=true;
+    const check=()=>{if(document.visibilityState==='visible')void api.billingStatus().then(b=>{if(live)setBilling(b)}).catch(()=>{if(live)setBilling(null)})};
+    check();const timer=window.setInterval(check,30000);
+    document.addEventListener('visibilitychange',check);
+    return()=>{live=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',check)};
+  },[]);
   useEffect(() => {
     if (page === 'settings') refresh();
   }, [page, refresh]);
@@ -240,7 +250,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
     try{api.selectWorkspace(id)}catch(e){notify(String(e))}
   }
   async function createStore(){
-    if(creatingUnit||!newUnit?.trim())return;
+    if(creatingUnit||!newUnit?.trim()||!billing?.can_add_store)return;
     setCreatingUnit(true);setUnitError('');
     try{
       const unit=await api.createStore(newUnit.trim());
@@ -285,8 +295,10 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
     setGuided(show);
     if (!training) writePref(key, show ? 'show' : 'hidden');
   }
-  const canEdit = canWrite(user, rhEditMode);
-  const props = { user, data, departments, refresh, notify, rhEditMode };
+  const readOnly=billing?.can_write!==true;
+  const canEdit = !readOnly && canWrite(user, rhEditMode);
+  const pageData={...data,billing:billing??{state:'readonly' as const,can_write:false,trial_ends_at:'',paid_until:null,grace_ends_at:null}};
+  const props = { user, data:pageData, departments, refresh, notify, rhEditMode:!readOnly&&rhEditMode };
   return (
     <VisualContext.Provider value={visual}>
     <PlanContext.Provider
@@ -337,7 +349,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
               </div>
             </div>
             <div className="topbar-badges">
-              {user.company_admin&&<button className="btn ghost" onClick={()=>{if(leave()){setNewUnit('');setUnitError('')}}}><Plus size={17}/> Nova loja</button>}
+              {user.company_admin&&billing?.can_add_store&&<button className="btn ghost" onClick={()=>{if(leave()){setNewUnit('');setUnitError('')}}}><Plus size={17}/> Nova loja</button>}
               {api.mode.includes('Demonstração') ? (
                 <span className="demo-flag">
                   {api.mode.includes('Treino') ? 'Treino · dados fictícios' : 'Demonstração'}
@@ -347,13 +359,14 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
                   {'Conectado à nuvem'}
                 </span>
               )}
-              <RhEditToggle user={user} enabled={rhEditMode} onChange={setRhEditMode} />
+              {!readOnly&&<RhEditToggle user={user} enabled={rhEditMode} onChange={setRhEditMode} />}
               <button className="btn ghost" onClick={() => setPopup(0)}>
                 <CircleHelp size={18} />
                 Como usar
               </button>
             </div>
           </header>
+          {(readOnly||billing?.state==='grace'||billing?.state==='trial')&&<div role="status" className="return-bar"><span>{!billing?'Verificando assinatura. Edições temporariamente desabilitadas.':readOnly?'Somente consulta: regularize a assinatura para voltar a editar.':billing.state==='grace'?'Pagamento em atraso: período de tolerância de 5 dias.':'Teste gratuito até '+new Date(billing.trial_ends_at).toLocaleDateString('pt-BR')}</span>{user.company_admin&&<button className="btn ghost" onClick={()=>go('billing')}>Ver assinatura</button>}</div>}
           {loading && <div className="thin-loader" />}
           {fault && (
             <div role="alert" className="return-bar">
@@ -372,9 +385,10 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
           )}
           {page === 'absences' && <AbsencesPage {...props} />}
           {page === 'hours' && <HoursSimulatorPage settings={data.settings} />}
-          {page === 'cashier' && <CashierAnalysisPage user={user} data={data} notify={notify} />}
+          {page === 'cashier' && <CashierAnalysisPage user={user} data={pageData} notify={notify} />}
           {page === 'users' && <UsersPage {...props} />}
           {page === 'settings' && <SettingsPage {...props} />}
+          {page === 'billing' && user.company_admin && <BillingPage status={billing} refresh={refresh}/>}
           {page === 'profile' && <ProfilePage user={user} value={visual} onPreview={previewVisual} onSave={api.saveVisualPreferences}/>}
         </main>
         {toast && (

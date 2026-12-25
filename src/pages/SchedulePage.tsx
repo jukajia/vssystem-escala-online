@@ -90,7 +90,7 @@ export default function SchedulePage({ user, data, departments, notify, rhEditMo
   const scheduleRef = useRef<Schedule | null>(null);
   const confirmedRef = useRef<Schedule | null>(null);
   const busyRef = useRef(false);
-  const canRequestReview = user.role === 'admin' || (user.role === 'rh' && rhEditMode);
+  const canRequestReview = canEdit && (user.role === 'admin' || (user.role === 'rh' && rhEditMode));
   const departmentEmployees = useMemo(
     () => data.employees.filter((e) => e.active && e.department_id === departmentId),
     [data.employees, departmentId],

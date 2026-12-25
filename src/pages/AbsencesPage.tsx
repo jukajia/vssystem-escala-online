@@ -46,7 +46,7 @@ export default function AbsencesPage({
     visit,
   } = usePlan();
   const [editing, setEditing] = useState<Partial<Absence> | null>(null);
-  const canEdit = user.role === 'admin' || user.role === 'encarregado' || (user.role === 'rh' && rhEditMode);
+  const canEdit = data.billing?.can_write !== false && (user.role === 'admin' || user.role === 'encarregado' || (user.role === 'rh' && rhEditMode));
   const employees = useMemo(
     () => data.employees.filter((e) => e.active && e.department_id === departmentId),
     [data.employees, departmentId],
