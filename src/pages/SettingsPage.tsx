@@ -193,6 +193,7 @@ export default function SettingsPage({
     try { await api.saveSettings(form); notify('Configurações salvas.'); await refresh(); } catch(e) { notify(e instanceof Error ? e.message : String(e)); }
   };
 
+  if(data.billing?.can_write===false)return <div className="page-stack"><div className="page-heading"><div><h1>Configurações · consulta</h1><p>Os parâmetros e feriados continuam disponíveis. A edição depende da assinatura ativa.</p></div></div><section className="panel"><h3>Parâmetros da unidade</h3><dl><dt>Empresa</dt><dd>{data.settings.company_name}</dd><dt>Unidade</dt><dd>{data.settings.unit_name}</dd><dt>Jornada diária (minutos)</dt><dd>{data.settings.daily_target_minutes}</dd><dt>Jornada semanal (minutos)</dt><dd>{data.settings.weekly_target_minutes}</dd><dt>Máximo de dias consecutivos</dt><dd>{data.settings.max_consecutive_days}</dd></dl></section><HolidaysTab data={data} canEdit={false} canDelete={false} refresh={refresh} notify={notify}/></div>;
   if (user.role === 'encarregado') {
     const scope = data.employees.filter((e) => e.department_id === user.department_id).map((e) => e.id);
     return (

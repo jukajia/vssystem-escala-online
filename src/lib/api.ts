@@ -1,8 +1,14 @@
-import type { Absence, BootstrapData, CompanyDepartment, Department, CashierHistoryBundle, CashierDailyHistory, CashierHourlyHistory, CashierScenario, CoverageRule, Employee, FocusDay, Holiday, HolidayCompensation, LoginResult, Schedule, ShiftTemplate, User, StoreWorkspace } from '../types';
+import type { BillingStatus, Absence, BootstrapData, CompanyDepartment, Department, CashierHistoryBundle, CashierDailyHistory, CashierHourlyHistory, CashierScenario, CoverageRule, Employee, FocusDay, Holiday, HolidayCompensation, LoginResult, Schedule, ShiftTemplate, User, StoreWorkspace } from '../types';
+import type { VisualPreferences } from './accessibility';
 import { client, rpc, supabase, activeWorkspace, clearWorkspace, selectWorkspace } from './supabase';
 
 export const api = {
  mode: 'Online / Supabase',
+ getVisualPreferences: () => rpc<VisualPreferences>('get_visual_preferences'),
+ saveVisualPreferences: async (preferences:VisualPreferences) => {await rpc<VisualPreferences>('save_visual_preferences',{preferences});},
+ billingStatus: () => rpc<BillingStatus>('billing_status'),
+ onboardingStatus: () => rpc<{approved:boolean}>('onboarding_status'),
+ acceptInvite: (code:string) => rpc<User>('accept_invite',{code}),
  profile: () => rpc<User|null>('profile'),
  listStores:()=>rpc<StoreWorkspace[]>('list_stores'),
  createStore:(name:string)=>rpc<StoreWorkspace>('create_store',{name}),
@@ -28,7 +34,7 @@ export const api = {
  saveEmployee:(employee:Partial<Employee>)=>rpc<boolean>('save_employee',{employee}),
  setEmployeeActive:(id:number,active:boolean)=>rpc<boolean>('set_employee_active',{id,active}),
  deleteEmployee:(id:number)=>rpc<boolean>('delete_employee',{id}),
- saveUser:(user:unknown,workspaceId?:string)=>rpc<boolean>('save_user',{user},workspaceId),
+ saveUser:(user:unknown,workspaceId?:string)=>rpc<{ok:boolean;invite_code?:string;expires_at?:string}>('save_user',{user},workspaceId),
  listCompanyUsers:()=>rpc<User[]>('list_company_users'),
  listStoreDepartments:(workspaceId:string)=>rpc<Department[]>('list_store_departments',{},workspaceId),
  listCompanyDepartments:()=>rpc<CompanyDepartment[]>('list_company_departments'),

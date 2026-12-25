@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  CreditCard,
   CalendarDays,
   CalendarOff,
   Clock3,
@@ -9,6 +10,7 @@ import {
   ShieldCheck,
   UsersRound,
   UserCog,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../lib/api';
@@ -22,7 +24,9 @@ export type PageKey =
   | 'hours'
   | 'cashier'
   | 'users'
-  | 'settings';
+  | 'settings'
+  | 'profile'
+  | 'billing';
 
 export default function Sidebar({
   user,
@@ -59,13 +63,15 @@ export default function Sidebar({
     { key: 'hours', label: 'Simular jornada', icon: Clock3 },
     { key: 'cashier', label: 'Análise de caixas', icon: BarChart3, show: canCashier && !training },
     { key: 'users', label: 'Usuários', icon: UserCog, show: canUsers },
+    { key: 'billing', label: 'Assinatura', icon: CreditCard, show: !!user.company_admin },
+    { key: 'profile', label: 'Meu perfil', icon: UserRound },
   ];
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
         <img src={import.meta.env.BASE_URL+'vssystem.svg'} alt="VSSystem" />
         <span>
-          Escala Automática <small>v0.3.0</small>
+          Escala Automática <small>v0.3.1</small>
         </span>
       </div>
       <nav aria-label="Menu principal">

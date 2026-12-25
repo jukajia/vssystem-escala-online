@@ -90,7 +90,7 @@ export default function SchedulePage({ user, data, departments, notify, rhEditMo
   const scheduleRef = useRef<Schedule | null>(null);
   const confirmedRef = useRef<Schedule | null>(null);
   const busyRef = useRef(false);
-  const canRequestReview = user.role === 'admin' || (user.role === 'rh' && rhEditMode);
+  const canRequestReview = canEdit && (user.role === 'admin' || (user.role === 'rh' && rhEditMode));
   const departmentEmployees = useMemo(
     () => data.employees.filter((e) => e.active && e.department_id === departmentId),
     [data.employees, departmentId],
@@ -371,6 +371,7 @@ export default function SchedulePage({ user, data, departments, notify, rhEditMo
         status: schedule?.status === 'revisao' ? 'revisao' : mode === 'base' ? 'rascunho' : 'gerada',
         version: schedule?.version ?? 1,
         quality_score: result.quality_score,
+        quality_score_kind: undefined,
         entries: [...merged.values()],
       };
       if (await persistSchedule(next)) {
@@ -965,7 +966,7 @@ export default function SchedulePage({ user, data, departments, notify, rhEditMo
                   : 'O recálculo mantém os dias protegidos.'}
               </p>
               <p>
-                Nota da geração mais recente · {schedule.quality_score}/100{' '}
+                {schedule.quality_score_kind==='structural_completeness'?'Completude estrutural registrada':'Nota de geração (não validada pelo servidor)'} · {schedule.quality_score}/100{' '}
                 {metrics &&
                   ' · Descansos e jornadas ' +
                     metrics.legal +

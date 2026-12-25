@@ -1,0 +1,5 @@
+# Deploy only into an isolated Supabase project used for Sandbox tests.
+[functions.asaas-billing]
+verify_jwt = true
+[functions.asaas-webhook]
+verify_jwt = false

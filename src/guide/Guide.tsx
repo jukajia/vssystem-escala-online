@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, CalendarCheck, Check, CheckCircle2, ChevronLeft, Search, X } from 'lucide-react';
+import { accessibleCode, categorySymbol, useVisual } from '../lib/accessibility';
 import { scheduleCodes } from '../lib/config';
 import type { AppSettings } from '../types';
 import { usePlan } from './plan';
@@ -92,6 +93,7 @@ export function Guide({
 }) {
   const [step, setStep] = useState(initial);
   const { canEdit, showGuide, guided } = usePlan();
+  const visual=useVisual();
   const [selected, setSelected] = useState(-1);
   const [query, setQuery] = useState('');
   const training = step === 1;
@@ -103,7 +105,7 @@ export function Guide({
       .toLowerCase();
   const codes = scheduleCodes(settings).filter(
     (c) => c.active && match([c.code, c.label, c.description].join(' ')).includes(match(query.trim())),
-  );
+  ).map(c=>accessibleCode(c,visual.mode));
   return (
     <Dialog tag="Guia rápido" title={labels[step]} onClose={close}>
       <div className="segmented guide-nav">
@@ -198,7 +200,7 @@ export function Guide({
           <div className="code-list">
             {codes.map((c) => (
               <div key={c.key}>
-                <span style={{ background: c.color, color: c.text_color }}>{c.code}</span>
+                <span style={{ background: c.color, color: c.text_color }}>{(visual.icons||visual.mode!=='standard')&&<span aria-hidden="true">{categorySymbol[c.kind]} </span>}{c.code}</span>
                 <div>
                   <b>{c.label}</b>
                   <p>{c.description}</p>

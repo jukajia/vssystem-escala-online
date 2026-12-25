@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleHelp, Menu, Store, Plus } from 'lucide-react';
+import BillingPage from './pages/BillingPage';
+import ProfilePage from './pages/ProfilePage';
+import { VisualContext, defaultVisual, normalizeVisual, type VisualPreferences } from './lib/accessibility';
 import Login from './components/Login';
 import Sidebar, { type PageKey } from './components/Sidebar';
 import Onboarding from './components/Onboarding';
@@ -14,7 +17,7 @@ import UsersPage from './pages/UsersPage';
 import SettingsPage from './pages/SettingsPage';
 import CashierAnalysisPage from './pages/CashierAnalysisPage';
 import { api } from './lib/api';
-import type { BootstrapData, User, StoreWorkspace } from './types';
+import type { BillingStatus, BootstrapData, User, StoreWorkspace } from './types';
 import { Guide } from './guide/Guide';
 import {
   canWrite,
@@ -49,6 +52,16 @@ export default function App() {
     }).catch(e=>{if(live)setError(e.message||String(e))}).finally(()=>{if(live)setReady(true)});
     return()=>{live=false;subscription.unsubscribe()}
   },[]);
+  useEffect(()=>{
+    if(!signedIn || !user || recover)return;
+    let live=true;
+    const check=async()=>{try{const current=await api.profile();if(live&&!current){setUser(null);api.clearWorkspace()}}
+      catch(e){if(live&&/ACESSO_INATIVO|AUTENTICACAO_NECESSARIA|CONFIRME_SEU_EMAIL|VINCULO_NECESSARIO/.test(String(e))){setUser(null);api.clearWorkspace();setError('Seu acesso não está mais disponível. Entre novamente ou procure o responsável.')}}};
+    const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void check()},30000);
+    const focus=()=>{if(document.visibilityState==='visible')void check()};
+    document.addEventListener('visibilitychange',focus);
+    return()=>{live=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',focus)};
+  },[signedIn,user,recover]);
   async function logout(){try{await api.logout();api.clearWorkspace();setUser(null);setSignedIn(false);setRecover(false);setError('')}catch(e){setError(String(e))}}
   if(!ready)return <div className="loading-screen"><div className="spinner"/>Verificando acesso...</div>;
   if(recover)return <div className="loading-screen"><form className="login-card" onSubmit={async e=>{e.preventDefault();try{await api.changePassword(0,password);setRecover(false);setUser(await api.profile());setSignedIn(true);setError('')}catch(e){setError(String(e))}}}><h2>Definir nova senha</h2><label>Nova senha<input required minLength={8} type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label>{error&&<div className="alert error">{error}</div>}<button className="btn primary wide">Salvar senha</button></form></div>;
@@ -59,11 +72,16 @@ export default function App() {
 }
 
 export function Workspace({ user, logout }: { user: User; logout: () => void }) {
+  const [visual,setVisual]=useState<VisualPreferences>(defaultVisual);
+  const visualTouched=useRef(false);
+  useEffect(()=>{let live=true;api.getVisualPreferences().then(p=>{if(live&&!visualTouched.current)setVisual(normalizeVisual(p))}).catch(()=>{});return()=>{live=false}},[user.id]);
+  const previewVisual=(p:VisualPreferences)=>{visualTouched.current=true;setVisual(p)};
   const [units,setUnits]=useState<StoreWorkspace[]>([]);
   const [newUnit,setNewUnit]=useState<string|null>(null);
   const [creatingUnit,setCreatingUnit]=useState(false);
   const [unitError,setUnitError]=useState('');
   const [page, setPage] = useState<PageKey>('dashboard');
+  const [billing,setBilling]=useState<BillingStatus|null>(null);
   const [data, setData] = useState<BootstrapData | null>(null);
   const [fault, setFault] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -100,10 +118,14 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
       const next = await api.bootstrap();
       if (id === request.current) {
         setData(next);
+        if(next.billing)setBilling(next.billing);
         setFault(false);
       }
-    } catch {
-      if (id === request.current) setFault(true);
+    } catch (error) {
+      if (id === request.current) {
+        if (/ACESSO_INATIVO|VINCULO_NECESSARIO|UNIDADE_NAO_AUTORIZADA|AUTENTICACAO_NECESSARIA|CONFIRME_SEU_EMAIL/.test(String(error))) setData(null);
+        setFault(true);
+      }
     } finally {
       if (id === request.current) setLoading(false);
     }
@@ -116,6 +138,13 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
       window.clearTimeout(toastTimer.current);
     };
   }, [refresh]);
+  useEffect(()=>{
+    let live=true;
+    const check=()=>{if(document.visibilityState==='visible')void api.billingStatus().then(b=>{if(live)setBilling(b)}).catch(()=>{if(live)setBilling(null)})};
+    check();const timer=window.setInterval(check,30000);
+    document.addEventListener('visibilitychange',check);
+    return()=>{live=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',check)};
+  },[]);
   useEffect(() => {
     if (page === 'settings') refresh();
   }, [page, refresh]);
@@ -221,7 +250,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
     try{api.selectWorkspace(id)}catch(e){notify(String(e))}
   }
   async function createStore(){
-    if(creatingUnit||!newUnit?.trim())return;
+    if(creatingUnit||!newUnit?.trim()||!billing?.can_add_store)return;
     setCreatingUnit(true);setUnitError('');
     try{
       const unit=await api.createStore(newUnit.trim());
@@ -266,9 +295,12 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
     setGuided(show);
     if (!training) writePref(key, show ? 'show' : 'hidden');
   }
-  const canEdit = canWrite(user, rhEditMode);
-  const props = { user, data, departments, refresh, notify, rhEditMode };
+  const readOnly=billing?.can_write!==true;
+  const canEdit = !readOnly && canWrite(user, rhEditMode);
+  const pageData={...data,billing:billing??{state:'readonly' as const,can_write:false,trial_ends_at:'',paid_until:null,grace_ends_at:null}};
+  const props = { user, data:pageData, departments, refresh, notify, rhEditMode:!readOnly&&rhEditMode };
   return (
+    <VisualContext.Provider value={visual}>
     <PlanContext.Provider
       value={{
         target,
@@ -287,7 +319,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
         guard,
       }}
     >
-      <div className={'app-shell ' + (mobile ? 'mobile-open' : '')}>
+      <div className={'app-shell ' + (mobile ? 'mobile-open' : '')} data-visual={visual.mode}>
         {mobile && (
           <button className="menu-shade" aria-label="Fechar menu" onClick={() => setMobile(false)} />
         )}
@@ -317,7 +349,7 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
               </div>
             </div>
             <div className="topbar-badges">
-              {user.company_admin&&<button className="btn ghost" onClick={()=>{if(leave()){setNewUnit('');setUnitError('')}}}><Plus size={17}/> Nova loja</button>}
+              {user.company_admin&&billing?.can_add_store&&<button className="btn ghost" onClick={()=>{if(leave()){setNewUnit('');setUnitError('')}}}><Plus size={17}/> Nova loja</button>}
               {api.mode.includes('Demonstração') ? (
                 <span className="demo-flag">
                   {api.mode.includes('Treino') ? 'Treino · dados fictícios' : 'Demonstração'}
@@ -327,13 +359,14 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
                   {'Conectado à nuvem'}
                 </span>
               )}
-              <RhEditToggle user={user} enabled={rhEditMode} onChange={setRhEditMode} />
+              {!readOnly&&<RhEditToggle user={user} enabled={rhEditMode} onChange={setRhEditMode} />}
               <button className="btn ghost" onClick={() => setPopup(0)}>
                 <CircleHelp size={18} />
                 Como usar
               </button>
             </div>
           </header>
+          {(readOnly||billing?.state==='grace'||billing?.state==='trial')&&<div role="status" className="return-bar"><span>{!billing?'Verificando assinatura. Edições temporariamente desabilitadas.':readOnly?'Somente consulta: regularize a assinatura para voltar a editar.':billing.state==='grace'?'Pagamento em atraso: período de tolerância de 5 dias.':'Teste gratuito até '+new Date(billing.trial_ends_at).toLocaleDateString('pt-BR')}</span>{user.company_admin&&<button className="btn ghost" onClick={()=>go('billing')}>Ver assinatura</button>}</div>}
           {loading && <div className="thin-loader" />}
           {fault && (
             <div role="alert" className="return-bar">
@@ -352,9 +385,11 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
           )}
           {page === 'absences' && <AbsencesPage {...props} />}
           {page === 'hours' && <HoursSimulatorPage settings={data.settings} />}
-          {page === 'cashier' && <CashierAnalysisPage user={user} data={data} notify={notify} />}
+          {page === 'cashier' && <CashierAnalysisPage user={user} data={pageData} notify={notify} />}
           {page === 'users' && <UsersPage {...props} />}
           {page === 'settings' && <SettingsPage {...props} />}
+          {page === 'billing' && user.company_admin && <BillingPage status={billing} refresh={refresh}/>}
+          {page === 'profile' && <ProfilePage user={user} value={visual} onPreview={previewVisual} onSave={api.saveVisualPreferences}/>}
         </main>
         {toast && (
           <div className="toast" role="status">
@@ -364,5 +399,6 @@ export function Workspace({ user, logout }: { user: User; logout: () => void }) 
         {popup !== null && <Guide initial={popup} settings={data.settings} close={() => setPopup(null)} />}
       </div>
     </PlanContext.Provider>
+    </VisualContext.Provider>
   );
 }

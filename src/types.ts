@@ -218,6 +218,7 @@ export interface Schedule {
   status: ScheduleStatus;
   version: number;
   quality_score: number;
+  quality_score_kind?: 'structural_completeness';
   generated_at?: string;
   published_at?: string | null;
   updated_at?: string | null;
@@ -244,7 +245,22 @@ export interface AuditLog {
   reason: string;
 }
 
+export interface BillingStatus {
+  state: 'trial' | 'active' | 'grace' | 'readonly';
+  can_write: boolean;
+  trial_ends_at: string;
+  paid_until: string | null;
+  grace_ends_at: string | null;
+  store_count?: number;
+  unit_price_cents?: number;
+  monthly_price_cents?: number;
+  paid_store_limit?: number;
+  can_add_store?: boolean;
+  sandbox_enabled?: boolean;
+  payment_review?: boolean;
+}
 export interface BootstrapData {
+  billing?: BillingStatus;
   departments: Department[];
   employees: Employee[];
   shifts: ShiftTemplate[];

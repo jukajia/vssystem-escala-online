@@ -1,0 +1,23 @@
+.visual-preferences{max-width:900px;display:grid;gap:16px}
+.visual-preferences h2{display:flex;gap:8px;align-items:center}
+.visual-preferences fieldset{border:0;padding:0;margin:0;min-width:0}
+.visual-preferences legend{font-weight:800;margin-bottom:10px}
+.visual-mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:10px}
+.visual-mode{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:12px;border:2px solid #737b86;padding:14px;border-radius:10px;cursor:pointer;color:#222831;background:#fff}
+.visual-mode.selected{border-color:#795c11;background:#fff7df}
+.visual-mode input,.visual-icon-option input{width:20px!important;height:20px!important;flex:none}
+.visual-mode span{display:grid;gap:4px}.visual-mode small{color:#374151;font-size:13px;font-weight:500;line-height:1.5}
+.visual-icon-option{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;min-height:44px;font-size:14px}
+.visual-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.visual-preview>div{padding:12px;border:1px solid #555;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;min-height:72px}
+.visual-preview small{display:block;flex-basis:100%;text-align:center;font-size:12px;color:inherit}
+.app-shell :focus-visible,.login-shell :focus-visible{outline:3px solid #075ab5!important;outline-offset:3px}
+.app-shell .code-cell:focus-visible{outline-offset:-3px!important}
+.app-shell[data-visual="high-contrast"]{--border:#000;--edge:#000;--muted:#292929;--soft:#292929}
+.app-shell[data-visual="high-contrast"] .main-content,.app-shell[data-visual="high-contrast"] .panel{background:#fff;color:#000}
+.app-shell[data-visual="high-contrast"] .panel,.app-shell[data-visual="high-contrast"] .btn,.app-shell[data-visual="high-contrast"] input,.app-shell[data-visual="high-contrast"] select{border-color:#000}
+.app-shell[data-visual="high-contrast"] .btn.primary{background:#ffde00;color:#000}
+.app-shell[data-visual="high-contrast"] .muted,.app-shell[data-visual="high-contrast"] .footnote{color:#222}
+.app-shell[data-visual="high-contrast"] :focus-visible{outline-color:#005bbb!important}
+.code-cell .visual-symbol{font-size:10px;line-height:1;display:inline-block;color:inherit}
+@media(max-width:420px){.visual-mode-grid,.visual-preview{grid-template-columns:1fr}.visual-preferences .button-row{flex-wrap:wrap}}
